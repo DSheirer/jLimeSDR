@@ -44,8 +44,12 @@ $Commit = (git -C limesuiteng rev-parse HEAD).Trim()
 # jLimeSDR's changes to LimeSuiteNG. A patch that doesn't apply fails a build of
 # the pinned commit, but only warns when tracking upstream develop.
 foreach ($Patch in Get-ChildItem "$Root\native\patches\*.patch" -ErrorAction SilentlyContinue) {
+    # A failed check is handled below, so it must not stop the script.
+    $PSNativeCommandUseErrorActionPreference = $false
     git -C limesuiteng apply --check $Patch.FullName 2>$null
-    if ($LASTEXITCODE -eq 0) {
+    $Applies = $LASTEXITCODE -eq 0
+    $PSNativeCommandUseErrorActionPreference = $true
+    if ($Applies) {
         git -C limesuiteng apply $Patch.FullName
         if ($LASTEXITCODE -ne 0) { throw "Failed to apply $($Patch.Name)" }
         Write-Host "Applied $($Patch.Name)"
