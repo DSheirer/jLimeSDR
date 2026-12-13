@@ -80,8 +80,10 @@ for PATCH in "$ROOT"/native/patches/*.patch; do
     fi
 done
 HEADER=limesuiteng/src/legacyapi/include/lime/LimeSuite.h
-UPSTREAM_VERSION="$(sed -n '/^project(/,/)/s/^[[:space:]]*VERSION \([0-9.]*\)[[:space:]]*$/\1/p' \
-    limesuiteng/CMakeLists.txt | head -n 1)"
+# project() may span several lines or sit on one, so join it before reading VERSION.
+UPSTREAM_VERSION="$(awk '/^project\(/ { p = 1 } p { s = s " " $0 } p && /\)/ { exit } END { print s }' \
+    limesuiteng/CMakeLists.txt \
+    | sed -n 's/.*[[:space:]]VERSION[[:space:]][[:space:]]*\([0-9.][0-9.]*\).*/\1/p')"
 if [ -z "$UPSTREAM_VERSION" ]; then
     echo "No project version in CMakeLists.txt at $REF" >&2
     exit 1
